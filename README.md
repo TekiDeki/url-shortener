@@ -4,7 +4,7 @@ Create short links locally - no upload, no server.
 
 Or visit the live version: https://tekideki.github.io/url-shortener/
 
-Source: https://github.com/TekiDeki/URL-Shortener
+Source: https://github.com/TekiDeki/url-shortener
 
 ## Features
 
