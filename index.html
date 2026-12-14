@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>URL Shortener - TekiDeki</title>
+<meta name="description" content="Create short links locally. Single file, offline, no upload.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root { --bg: #0b0f19; --fg: #e5e7eb; --muted: #94a3b8; --accent: #38bdf8; --card: #111827; --border: #1f2937; --ok: #22c55e; --err: #f87171; --input: #1f2937; }
+  .light { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0ea5e9; --card: #ffffff; --border: #cbd5e1; --ok: #15803d; --err: #dc2626; --input: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body { line-height: 1.5; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  header { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.125rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .theme-toggle { background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .theme-toggle:hover { background: var(--border); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.875rem; color: var(--muted); margin-bottom: 0.375rem; font-weight: 500; }
+  .form-group input { font-family: inherit; font-size: 0.9375rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; outline: none; width: 100%; }
+  .form-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  .result-card { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1.5rem; margin-bottom: 1rem; }
+  .link-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; align-items: center; }
+  .link-row input[type="text"] { flex: 1; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; outline: none; }
+  .link-row a.short-link { color: var(--accent); text-decoration: underline; font-weight: 600; flex: 1; word-break: break-all; }
+  .btn-row { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+  button { background: var(--accent); color: #000; border: none; padding: 0.625rem 1rem; border-radius: 0.625rem; font-weight: 600; cursor: pointer; font-size: 0.9375rem; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: var(--border); color: var(--fg); }
+  footer { grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .error-msg { color: var(--err); font-size: 0.8125rem; margin-top: 0.5rem; grid-column: 1 / -1; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.25rem; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>URL Shortener</h1>
+        <div class="subtitle">Create short links locally - no upload, no server.</div>
+      </div>
+      <div class="controls">
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">&#9728;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div>
+      <div class="form-group">
+        <label>Long URL</label>
+        <input type="url" id="longUrlInput" placeholder="https://example.com/very-long-page">
+      </div>
+      <div class="form-group">
+        <label>Custom alias (optional)</label>
+        <input type="text" id="aliasInput" placeholder="e.g. my-link">
+      </div>
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+    <div class="result-card">
+      <div id="linksList"></div>
+    </div>
+    <div class="btn-row">
+      <button id="shortenBtn">Shorten URL</button>
+      <button class="secondary" id="clearBtn">Clear all</button>
+    </div>
+    <div class="hint">Links are stored in your browser only. Nothing is uploaded or sent anywhere.</div>
+  </main>
+  <footer>
+    <div>TekiDeki - small, fast web tools. Privacy first.</div>
+    <div style="margin-left:auto;">
+      <a href="https://paypal.me/TekiDeki" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+
+<script>
+(function() {
+  'use strict';
+
+  var longUrlInput = document.getElementById('longUrlInput');
+  var aliasInput = document.getElementById('aliasInput');
+  var linksList = document.getElementById('linksList');
+  var errorMsg = document.getElementById('errorMsg');
+
+  var links = JSON.parse(localStorage.getItem('tekideki_links') || '[]');
+
+  function renderList() {
+    linksList.innerHTML = '';
+    links.forEach(function(link, i) {
+      var div = document.createElement('div');
+      div.className = 'link-row';
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.value = link.short;
+      input.readOnly = true;
+      var a = document.createElement('a');
+      a.className = 'short-link';
+      a.href = link.long;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = link.long;
+      var copyBtn = document.createElement('button');
+      copyBtn.textContent = 'Copy';
+      copyBtn.style.fontSize = '0.75rem';
+      copyBtn.style.padding = '0.375rem 0.625rem';
+      copyBtn.onclick = function() { navigator.clipboard.writeText(link.short); };
+      var delBtn = document.createElement('button');
+      delBtn.textContent = 'Delete';
+      delBtn.style.fontSize = '0.75rem';
+      delBtn.style.padding = '0.375rem 0.625rem';
+      delBtn.style.background = 'var(--err)';
+      delBtn.style.color = '#fff';
+      delBtn.onclick = function() { links.splice(i, 1); save(); renderList(); };
+      div.appendChild(input);
+      div.appendChild(copyBtn);
+      div.appendChild(delBtn);
+      linksList.appendChild(div);
+      var aDiv = document.createElement('div');
+      aDiv.style.marginTop = '0.25rem';
+      aDiv.appendChild(a);
+      linksList.appendChild(aDiv);
+    });
+  }
+
+  function save() {
+    localStorage.setItem('tekideki_links', JSON.stringify(links));
+    renderList();
+  }
+
+  function shorten() {
+    errorMsg.textContent = '';
+    var longUrl = longUrlInput.value.trim();
+    var alias = aliasInput.value.trim();
+    if (!longUrl) {
+      errorMsg.textContent = 'Enter a URL.';
+      return;
+    }
+    try { new URL(longUrl); } catch(e) {
+      errorMsg.textContent = 'Invalid URL.';
+      return;
+    }
+    var short = alias || Math.random().toString(36).substring(2, 8);
+    if (links.some(function(l){ return l.short === short; })) {
+      errorMsg.textContent = 'Alias already in use.';
+      return;
+    }
+    links.push({ short: short, long: longUrl });
+    save();
+    longUrlInput.value = '';
+    aliasInput.value = '';
+  }
+
+  function clear() {
+    links = [];
+    save();
+    errorMsg.textContent = '';
+  }
+
+  document.getElementById('shortenBtn').addEventListener('click', shorten);
+  longUrlInput.addEventListener('keypress', function(e){ if (e.key === 'Enter') shorten(); });
+  document.getElementById('clearBtn').addEventListener('click', clear);
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    document.documentElement.classList.toggle('light');
+  });
+
+  renderList();
+})();
+</script>
+</body>
+</html>
